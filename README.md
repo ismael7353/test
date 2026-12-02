@@ -27,15 +27,36 @@ frontend/           React + Vite
 - Le fichier `09_manual_plan_requests.sql` ajoute les demandes Pro WhatsApp et les commandes d’administration pour confirmer le paiement et appliquer la durée choisie.
 - Le fichier `10_shop_facebook_contact.sql` ajoute le lien Facebook des boutiques. Il doit être appliqué avant de déployer le code qui utilise ce champ.
 
-## Générer l’application Android (APK)
-La méthode la plus légère consiste à générer un paquet Trusted Web Activity (TWA) avec [PWABuilder](https://www.pwabuilder.com/) depuis l’URL HTTPS déployée. Elle ne demande pas d’installer Android Studio ; l’application ouvre le site déployé.
+## APK Android Capacitor et publication Uptodown
 
-1. Déployer la PWA sur Vercel ou Netlify en HTTPS, avec son manifeste et son service worker accessibles publiquement.
-2. Sur PWABuilder, saisir l’URL du site, choisir **Package For Stores > Google Play**, puis télécharger le paquet.
-3. Le ZIP contient `Vendeo.apk` pour installer l’application, `Vendeo.aab` pour le Play Store, et des fichiers de signature. Garder `signing.keystore` et `signing-key-info.txt` confidentiels et en lieu sûr : ils sont nécessaires pour publier des mises à jour signées avec la même clé.
-4. Le fichier `public/.well-known/assetlinks.json` doit être déployé à `https://<domaine>/.well-known/assetlinks.json`. Il associe le domaine au paquet `mg.vendeo.app` et à la clé de signature générée. Vérifier cette association si un nouveau paquet est généré ou si la clé change.
+L’application Android embarque les fichiers web construits depuis `frontend/`; elle ne charge pas son interface depuis le site. Elle utilise néanmoins Supabase, les vidéos et les images hébergées, ainsi que WhatsApp/Facebook : la connexion Internet reste nécessaire pour ces fonctions. La PWA hébergée reste disponible indépendamment.
 
-Les changements publiés sur le site sont alors visibles dans l’application sans reconstruire l’APK. L’application web reste aussi installable directement via le bouton ⬇️ dans Chrome Android ou « Ajouter à l’écran d’accueil ».
+### Générer l’APK depuis GitHub
+
+Le projet Android Capacitor (`frontend/android/`) et le workflow `.github/workflows/android.yml` sont dans le même dépôt que le code React. Pour chaque push touchant `frontend/`, GitHub Actions reconstruit l’interface et produit un APK debug.
+
+1. Dans GitHub, ouvrir **Settings → Secrets and variables → Actions → Variables** et ajouter `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Elles sont intégrées au client public; ne jamais mettre de clé `service_role` ou autre secret dans une variable `VITE_*`.
+2. Ajouter aussi `VITE_APP_URL` avec l’URL HTTPS publique canonique du site. Ajouter si nécessaire `VITE_VAPID_PUBLIC_KEY` et les variables `VITE_PAY_MVOLA`, `VITE_PAY_ORANGE`, `VITE_PAY_AIRTEL`.
+3. Pousser les changements dans ce dépôt. Dans **Actions → Android APK**, télécharger l’artefact `vendeo-android-debug` produit par l’exécution. Il expire après 14 jours.
+4. Pour une compilation locale, installer Android Studio et le SDK Android, puis depuis `frontend/` exécuter `npm ci`, `npm run build`, `npx cap sync android`, puis ouvrir le projet avec `npm run android:open`.
+
+L’APK debug est destiné aux essais seulement. Uptodown demande normalement un APK release signé; ce workflow ne signe pas un APK de publication. Ne jamais déposer une clé de signature ou son mot de passe dans le dépôt. L’application Capacitor utilise maintenant le package `mg.vendeo.mobile`, distinct de la TWA `mg.vendeo.app` et de la fiche Uptodown rejetée : cette version est une nouvelle application et ne mettra pas à jour les installations portant l’ancien package. Conserver la clé créée pour `mg.vendeo.mobile` pour toutes ses mises à jour. Le fichier `public/.well-known/assetlinks.json` concerne uniquement la TWA `mg.vendeo.app`.
+
+Avant une soumission, tester l’APK sur un appareil Android et remplacer les champs entre crochets des pages **Confidentialité** et **Conditions générales** par les coordonnées réelles de l’éditeur. Compléter les captures d’écran, la description et les informations demandées dans la [console développeurs Uptodown](https://www.uptodown.dev/). La décision d’acceptation appartient à Uptodown et ne peut pas être garantie.
+
+### Authentification et liens natifs
+
+Dans Supabase > Auth > URL Configuration, ajouter `mg.vendeo.mobile://app/**` aux Redirect URLs pour le rétablissement du mot de passe et la confirmation de changement d’adresse. Les liens de partage utilisent l’URL publique `VITE_APP_URL`, et le partage sortant ouvre la feuille de partage Android.
+
+Le partage entrant depuis une autre application (share target) reste disponible pour la PWA web; il n’est pas encore configuré comme intent Android natif Capacitor. Le service worker PWA est désactivé dans l’APK.
+
+### Économie de données sur Android
+
+Le bouton d’économie de données dans la barre supérieure (également expliqué dans **Profil > Économie de données**) empêche le chargement préalable des vidéos et la lecture automatique des vidéos dans les stories. Les vidéos restent accessibles à la demande. Le réglage est mémorisé sur l’appareil; il ne rend pas les vidéos gratuites en données mobiles.
+
+### Partager vers Vendeo depuis Android
+
+Après installation de la PWA, Vendeo peut apparaître dans la feuille de partage Android pour recevoir un titre, du texte et un lien. Le contenu est proposé comme brouillon de publication; le vendeur doit vérifier le texte et ajouter les informations du produit avant de publier. Cette réception n’est pas encore disponible dans l’APK Capacitor.
 
 ## Réseau social et plans (nouveau)
 - Exécuter aussi `backend/supabase/04_social_plans.sql` (profils, likes, commentaires, abonnés, paiements).
@@ -45,7 +66,8 @@ Les changements publiés sur le site sont alors visibles dans l’application sa
 
 ## Stories, push, administration, premium (nouveau)
 - Exécuter `07_stories_admin_premium.sql`. Administrateur : `update profiles set is_admin = true where id = (select id from auth.users where email = 'vous@mail.com');` puis page **Profil > Administration** (paiements à valider, signalements, boutiques vérifiées).
-- Push Android/PWA : exécuter aussi `11_android_push.sql` après les migrations précédentes. Générer les clés avec `npx web-push generate-vapid-keys`, placer uniquement la clé publique dans `frontend/.env` (`VITE_VAPID_PUBLIC_KEY`). Déployer `backend/functions/send-push` avec `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC`, `VAPID_PRIVATE` et `WEBHOOK_SECRET` comme secrets Supabase. Dans Supabase > Database > Webhooks, créer un webhook `INSERT` sur `public.notifications` vers la fonction `send-push`, avec l'en-tête `x-webhook-secret` égal au secret serveur. Héberger le frontend en HTTPS. Sur Android, ouvrir Vendeo dans Chrome, installer l'application depuis le menu du navigateur, puis aller dans Profil > Notifications sur Android > Activer. Les notifications push sont liées au compte connecté et à chaque appareil ; elles ne peuvent pas être testées tant que les secrets et le webhook ne sont pas configurés.
+- Push PWA : exécuter `11_android_push.sql`, générer les clés VAPID et placer uniquement la clé publique dans `VITE_VAPID_PUBLIC_KEY`. Déployer `backend/functions/send-push` avec `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC`, `VAPID_PRIVATE` et `WEBHOOK_SECRET`; créer le webhook `INSERT` sur `public.notifications` avec l’en-tête `x-webhook-secret`.
+- Push natif Android : exécuter `12_native_push.sql`. Enregistrer dans Firebase l’application Android `mg.vendeo.mobile` et placer le `google-services.json` correspondant dans `android/app/` (ignoré par Git). Configurer `FIREBASE_SERVICE_ACCOUNT` comme secret de la fonction Supabase; ne jamais l’ajouter au frontend ou au dépôt. GitHub Actions peut recevoir `FIREBASE_CONFIG_JSON_B64` comme secret pour générer le fichier localement pendant le build. Le webhook `send-push` envoie alors les notifications natives Android et PWA.
 - Vidéos et stories : compression des photos côté appareil ; vidéos limitées à 25 Mo (vérifier la limite de taille du bucket `posts` dans Supabase Storage).
 - Proximité : seules les boutiques avec position (bouton « Utiliser ma position » à la création) apparaissent dans « Près de moi ».
 

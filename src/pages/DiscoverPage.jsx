@@ -11,6 +11,7 @@ import OrderModal from '../components/OrderModal'
 import { useSession } from '../hooks/useSession'
 import useRelativeTime from '../hooks/useRelativeTime'
 import { finalPrice, formatAr } from '../lib/format'
+import { appUrl, shareUrl } from '../lib/platform'
 
 const TABS = [['all', 'Pour vous'], ['following', 'Abonnements']]
 
@@ -104,10 +105,16 @@ function Slide({ post, active, muted, onToggleMute, onOrdered, onOpenComments, c
     setFav(on)
     try { await saveFav(post.id, on) } catch { setFav(!on) }
   }
-  function share() {
-    const url = `${location.origin}/post/${post.id}`
-    if (navigator.share) navigator.share({ title: post.title, url }).catch(() => {})
-    else window.open(`https://wa.me/?text=${encodeURIComponent(`${post.title} ${url}`)}`, '_blank')
+  async function share() {
+    const url = appUrl(`/post/${post.id}`)
+    try {
+      if (await shareUrl(post.title, url)) return
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${post.title} ${url}`)}`, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      if (error?.name === 'AbortError') return
+      console.error('Impossible de partager la publication.', error)
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${post.title} ${url}`)}`, '_blank', 'noopener,noreferrer')
+    }
   }
   async function chat() {
     setNotice('')

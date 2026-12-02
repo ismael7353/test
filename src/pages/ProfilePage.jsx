@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Capacitor } from '@capacitor/core'
 import { isUsernameLoginEmail, signOut, updateAccountEmail, updateUsernameForCurrentUser } from '../api/auth'
 import { fetchMyShop, updateShop } from '../api/shops'
 import { fetchProfile, saveProfile, uploadPublic } from '../api/social'
@@ -10,12 +11,14 @@ import { useSession } from '../hooks/useSession'
 import { persistVerification } from '../lib/authFlow'
 import { disablePush, enablePush, getPushState, pushSupported } from '../lib/push'
 import { compressImage } from '../lib/image'
+import { useDataSaver } from '../hooks/useDataSaver'
 import { facebookLink } from '../lib/format'
 import PageLoading from '../components/PageLoading'
 import ShopLocationPicker from '../components/ShopLocationPicker'
 
 export default function ProfilePage() {
   const { user, loading } = useSession()
+  const { enabled: dataSaver, setEnabled: setDataSaver, persistenceError } = useDataSaver()
   const location = useLocation()
   const navigate = useNavigate()
   const [p, setP] = useState(null)
@@ -37,7 +40,9 @@ export default function ProfilePage() {
       setInitialUsername(profile.username || '')
     }).catch((error) => setMsg(error.message || 'Impossible de charger votre profil.'))
     fetchMyShop(user.id).then(setShop)
-    getPushState().then(setPushState).catch(() => {})
+    getPushState(user.id).then(setPushState).catch((error) => {
+      setMsg(error.message || 'Impossible de vérifier les notifications de cet appareil.')
+    })
   }, [user])
 
   if (loading) return <PageLoading label="Chargement de votre profil…" />
@@ -72,10 +77,10 @@ export default function ProfilePage() {
         await enablePush(user.id)
         setMsg('Notifications activées sur cet appareil.')
       }
-      setPushState(await getPushState())
+      setPushState(await getPushState(user.id))
     } catch (error) {
       setMsg(error.message || 'Impossible de modifier les notifications.')
-      setPushState(await getPushState().catch(() => pushState))
+      setPushState(await getPushState(user.id).catch(() => pushState))
     } finally {
       setPushBusy(false)
     }
@@ -162,11 +167,22 @@ export default function ProfilePage() {
           <h3 id="push-settings-title" style={{ marginTop: 0 }}>Notifications sur Android</h3>
           <p className="mu">Recevez une alerte lorsque vous avez un nouveau message, une commande ou une interaction, même lorsque Vendeo est fermé.</p>
           {!pushSupported()
-            ? <p className="mu" role="status">Les notifications push nécessitent un site HTTPS, un navigateur compatible et la clé VAPID publique configurée.</p>
+            ? <p className="mu" role="status">{Capacitor.isNativePlatform()
+              ? 'Les notifications natives nécessitent le plugin Android et la configuration Firebase de cette application.'
+              : 'Les notifications push nécessitent un site HTTPS, un navigateur compatible et la clé VAPID publique configurée.'}</p>
             : <><p className="mu" role="status">{pushState.subscribed ? 'Cet appareil est abonné aux notifications.' : pushState.permission === 'denied' ? 'Les notifications sont bloquées dans les paramètres du navigateur.' : 'Les notifications ne sont pas encore activées sur cet appareil.'}</p>
               <button type="button" className={pushState.subscribed ? 'block' : 'pri block'} disabled={pushBusy || pushState.permission === 'denied'} onClick={togglePush}>
                 {pushBusy ? 'Mise à jour…' : pushState.subscribed ? 'Désactiver les notifications sur cet appareil' : 'Activer les notifications sur cet appareil'}
               </button></>}
+        </section>
+        <section className="card pad" aria-labelledby="data-saver-title" style={{ marginTop: 14 }}>
+          <h3 id="data-saver-title" style={{ marginTop: 0 }}>Économie de données</h3>
+          <p className="mu">Évite de charger les vidéos avant leur lecture et désactive la lecture automatique des vidéos dans les stories. Les vidéos restent disponibles lorsque vous appuyez sur Lecture.</p>
+          <label className="data-saver-option">
+            <input type="checkbox" checked={dataSaver} onChange={(event) => setDataSaver(event.target.checked)} />
+            <span>Activer sur cet appareil</span>
+          </label>
+          {persistenceError && <p className="error" role="alert">{persistenceError}</p>}
         </section>
         <div className="row">
           <Avatar url={p.avatar_url} name={p.username || 'Client'} size={72} />

@@ -36,13 +36,13 @@ export default function PrivacyPage() {
         <section>
           <h2>3. Utilisation des données</h2>
           <p>Les données servent à créer et sécuriser les comptes, afficher les profils et boutiques, gérer les publications et commandes, permettre les échanges entre acheteurs et vendeurs, assurer les notifications, traiter les signalements, gérer les abonnements Pro et faire fonctionner les fonctionnalités de la plateforme.</p>
-          <p>Le navigateur peut conserver des éléments techniques indispensables, notamment la session de connexion, le thème choisi et vos préférences. Aucun outil publicitaire ou de mesure d’audience n’est actuellement configuré. Le choix enregistré dans le bandeau ne déclenche pas de suivi supplémentaire.</p>
+          <p>Le navigateur peut conserver des éléments techniques indispensables, notamment la session de connexion, le thème choisi, le réglage d’économie de données et vos préférences. Lorsque vous partagez un texte ou un lien vers Vendeo depuis Android, un brouillon temporaire est conservé dans la session du navigateur; il est supprimé après publication ou ignoré après 24 heures. Aucun outil publicitaire ou de mesure d’audience n’est actuellement configuré. Le choix enregistré dans le bandeau ne déclenche pas de suivi supplémentaire.</p>
         </section>
 
         <section>
           <h2>4. Visibilité et partage</h2>
           <p>Les profils, boutiques, publications, avis et autres contenus destinés au public peuvent être consultés par les visiteurs de Vendeo. Les informations nécessaires à une commande ou à une conversation sont accessibles au vendeur concerné et à l’acheteur participant. Les références de paiement déclarées sont accessibles aux personnes autorisées à vérifier les paiements.</p>
-          <p>Vendeo ne vend pas vos données personnelles. Le service fait appel à des prestataires techniques, notamment Supabase pour l’authentification et le stockage des données, ainsi qu’au prestataire d’hébergement choisi pour le déploiement. Ces prestataires traitent les données pour fournir leurs services, selon leur configuration et leurs propres conditions. <strong>[Préciser la région du projet Supabase et les éventuels autres prestataires utilisés.]</strong></p>
+          <p>Vendeo ne vend pas vos données personnelles. Le service fait appel à des prestataires techniques, notamment Supabase pour l’authentification et le stockage des données, Firebase Cloud Messaging pour la livraison des notifications Android, ainsi qu’au prestataire d’hébergement choisi pour le déploiement. Ces prestataires traitent les données pour fournir leurs services, selon leur configuration et leurs propres conditions. <strong>[Préciser la région du projet Supabase et les éventuels autres prestataires utilisés.]</strong></p>
           <p>Si vous contactez un vendeur par téléphone, WhatsApp ou Facebook, l’échange se poursuit sur le service choisi et est soumis aux conditions de ce service tiers.</p>
         </section>
 

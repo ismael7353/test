@@ -14,6 +14,7 @@ import Icon from './Icon'
 import LiveBadge from './LiveBadge'
 import OrderModal from './OrderModal'
 import VideoPlayer from './VideoPlayer'
+import { appUrl, shareUrl } from '../lib/platform'
 
 export default function PostCard({ post, onOrdered }) {
   const nav = useNavigate()
@@ -69,10 +70,16 @@ export default function PostCard({ post, onOrdered }) {
       setOpeningChat(false)
     }
   }
-  const share = () => {
-    const url = `${location.origin}/post/${post.id}`
-    if (navigator.share) navigator.share({ title: post.title, url }).catch(() => {})
-    else window.open(`https://wa.me/?text=${encodeURIComponent(`${post.title} ${url}`)}`, '_blank')
+  const share = async () => {
+    const url = appUrl(`/post/${post.id}`)
+    try {
+      if (await shareUrl(post.title, url)) return
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${post.title} ${url}`)}`, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      if (error?.name === 'AbortError') return
+      console.error('Impossible de partager la publication.', error)
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${post.title} ${url}`)}`, '_blank', 'noopener,noreferrer')
+    }
   }
 
   const hasVideo = !!post.video_url
@@ -119,7 +126,7 @@ export default function PostCard({ post, onOrdered }) {
           <button className={liked ? 'on' : ''} aria-pressed={liked} aria-label="J’aime" onClick={toggleLike}><Icon name="heart" filled={liked} /><span>{likes}</span></button>
           <button aria-label="Commentaires" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="comment" /><span>{cc}</span></button>
           <button aria-label="Partager" onClick={share}><Icon name="share" /></button>
-          <ContactLinks shop={shop} message={`Bonjour, je suis intéressé par « ${post.title} » : ${location.origin}/post/${post.id}`} />
+          <ContactLinks shop={shop} message={`Bonjour, je suis intéressé par « ${post.title} » : ${appUrl(`/post/${post.id}`)}`} />
         </div>
         <div className="pc-buy">
           <button disabled={openingChat} onClick={chat}>{openingChat ? 'Ouverture…' : 'Discuter'}</button>

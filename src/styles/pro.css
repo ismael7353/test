@@ -74,6 +74,7 @@ nav a.pri, nav a.pri:hover { margin: 0; width: auto; height: auto; flex: 1 1 0; 
 nav .links a.pri.on { color: var(--text); }
 nav .theme { width: 44px; height: 44px; flex-basis: 44px; border: 0; border-radius: 50%; background: none; color: var(--text); }
 nav .theme:hover { background: var(--ac-soft); }
+nav .data-saver-toggle[aria-pressed='true'] { background: var(--ac-soft); color: var(--text); }
 .badge { background: var(--live-bg); color: #fff; }
 .cookie-consent { bottom: calc(var(--dock-h) + 8px); }
 @media (max-width: 700px) {

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { placeOrder } from '../api/orders'
 import Icon from './Icon'
 import { facebookLink, whatsappLink } from '../lib/format'
+import { Capacitor } from '@capacitor/core'
+import { openExternalUrl } from '../lib/platform'
 
 export default function OrderModal({ post, onClose }) {
   const [form, setForm] = useState({ name: '', phone: '', qty: 1 })
@@ -35,7 +37,7 @@ export default function OrderModal({ post, onClose }) {
     const contactUrl = selectedContact.id === 'whatsapp'
       ? whatsappLink(post.shop.whatsapp, message)
       : facebookLink(post.shop.facebook_url)
-    const contactWindow = window.open('about:blank', '_blank')
+    const contactWindow = Capacitor.isNativePlatform() ? null : window.open('about:blank', '_blank')
     if (contactWindow) contactWindow.opener = null
 
     try {
@@ -49,12 +51,18 @@ export default function OrderModal({ post, onClose }) {
     }
 
     try {
+      if (Capacitor.isNativePlatform()) {
+        await openExternalUrl(contactUrl)
+        onClose(true)
+        return
+      }
       if (contactWindow && !contactWindow.closed) {
         contactWindow.location.href = contactUrl
         onClose(true)
         return
       }
-    } catch {
+    } catch (error) {
+      console.error('Impossible d’ouvrir le contact du vendeur.', error)
       contactWindow?.close()
     }
     setSubmitted(true)
