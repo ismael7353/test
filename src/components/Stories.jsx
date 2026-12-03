@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchStoryGroups } from '../api/stories'
+import { useDataSaver } from '../hooks/useDataSaver'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
 export function StoryViewer({ groups, start, onClose }) {
   const [pos, setPos] = useState(start)
+  const { enabled: dataSaver } = useDataSaver()
+  const videoRef = useRef(null)
   const g = groups[pos.g], s = g.items[pos.i]
   const next = useCallback(() => {
     if (pos.i < g.items.length - 1) setPos({ g: pos.g, i: pos.i + 1 })
@@ -25,6 +28,10 @@ export function StoryViewer({ groups, start, onClose }) {
     const t = setTimeout(next, 5000)
     return () => clearTimeout(t)
   }, [next, s.id, s.media_type])
+
+  useEffect(() => {
+    if (dataSaver) videoRef.current?.pause()
+  }, [dataSaver])
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -47,7 +54,7 @@ export function StoryViewer({ groups, start, onClose }) {
           <Link to={`/shop/${g.shop.slug}`} onClick={onClose}><b>{g.shop.name}</b></Link>
         </div>
         {s.media_type === 'video'
-          ? <video key={s.id} className="sv-media" src={s.media_url} autoPlay playsInline controls onEnded={next} />
+          ? <video ref={videoRef} key={s.id} className="sv-media" src={s.media_url} autoPlay={!dataSaver} preload={dataSaver ? 'none' : 'metadata'} playsInline controls onEnded={next} />
           : <img key={s.id} className="sv-media" src={s.media_url} alt={s.caption || `Story de ${g.shop.name}`} />}
         {s.caption && <p className="sv-cap">{s.caption}</p>}
         <button className="sv-zone l" onClick={prev} aria-label="Story précédente" />

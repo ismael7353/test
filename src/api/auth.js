@@ -1,4 +1,12 @@
 import { supabase } from '../lib/supabase'
+import { Capacitor } from '@capacitor/core'
+import { disableNativePush } from '../lib/push'
+
+function authRedirectUrl(path) {
+  return Capacitor.isNativePlatform()
+    ? `mg.vendeo.mobile://app${path}`
+    : `${window.location.origin}${path}`
+}
 
 const unwrap = ({ data, error }) => {
   if (error) throw error
@@ -156,7 +164,7 @@ export const requestPasswordReset = async (identifier) => {
   const parsed = parseIdentifier(identifier)
   if (parsed.kind === 'email') {
     return unwrap(await supabase.auth.resetPasswordForEmail(parsed.value, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: authRedirectUrl('/reset-password'),
     }))
   }
 
@@ -168,10 +176,17 @@ export const requestPasswordReset = async (identifier) => {
 
 export const updateAccountEmail = (email) =>
   supabase.auth.updateUser({ email: email.trim().toLowerCase() }, {
-    emailRedirectTo: `${window.location.origin}/profile`,
+    emailRedirectTo: authRedirectUrl('/profile'),
   }).then(unwrap)
 
 export const updatePassword = (password) =>
   supabase.auth.updateUser({ password }).then(unwrap)
 
-export const signOut = () => supabase.auth.signOut().then(unwrap)
+export async function signOut() {
+  if (Capacitor.isNativePlatform() && localStorage.getItem('vendeo.native-push-enabled') === '1') {
+    const { data, error } = await supabase.auth.getUser()
+    if (error) throw error
+    if (data.user) await disableNativePush(data.user.id)
+  }
+  return unwrap(await supabase.auth.signOut())
+}

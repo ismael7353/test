@@ -1,2 +1,10 @@
 node_modules
 dist
+android/.gradle
+android/.idea
+android/local.properties
+android/build
+android/app/build
+android/app/release
+*.jks
+*.keystore

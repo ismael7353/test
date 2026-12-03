@@ -44,6 +44,13 @@ nav .links a { display: flex; align-items: center; justify-content: center; gap:
 nav .links a span { display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1.2; }
 nav a.on { background: var(--ac-soft); color: var(--ac); }
 nav .theme { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 18px; }
+nav .data-saver-toggle[aria-pressed='true'] { background: var(--ac-soft); color: var(--ac); }
+.data-saver-option { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.data-saver-option input { width: 20px; height: 20px; margin: 0; accent-color: var(--ac); }
+.offline-banner { margin: 8px auto; max-width: var(--content-width); padding: 10px 14px; border: 1px solid var(--bd); border-radius: 12px; background: var(--ac-soft); color: var(--text); font-size: 13px; }
+.share-target { max-width: 560px; margin-inline: auto; overflow-wrap: anywhere; }
+.share-target h1 { margin-top: 0; font-size: 22px; }
+.share-target-text { padding: 12px; border-radius: 12px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; }
 .install-control { position: relative; flex: 0 0 auto; }
 nav .install-guide {
   position: absolute; z-index: 45; top: calc(100% + 12px); right: -8px;

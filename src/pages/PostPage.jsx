@@ -7,6 +7,7 @@ import ContactLinks from '../components/ContactLinks'
 import PageLoading from '../components/PageLoading'
 import VideoPlayer from '../components/VideoPlayer'
 import { finalPrice, formatAr } from '../lib/format'
+import { appUrl, shareUrl } from '../lib/platform'
 
 export default function PostPage() {
   const { id } = useParams()
@@ -18,8 +19,13 @@ export default function PostPage() {
   useEffect(() => { setPost(undefined); load() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function share() {
-    const url = window.location.href
-    if (navigator.share) return navigator.share({ title: post.title, url }).catch(() => {})
+    const url = appUrl(`/post/${post.id}`)
+    try {
+      if (await shareUrl(post.title, url)) return
+    } catch (error) {
+      if (error?.name === 'AbortError') return
+      console.error('Impossible de partager la publication.', error)
+    }
     await navigator.clipboard.writeText(url)
     setCopied(true)
   }

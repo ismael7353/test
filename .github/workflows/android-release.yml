@@ -1,0 +1,65 @@
+name: Android Release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_APP_URL: ${{ vars.VITE_APP_URL }}
+      VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+      VITE_PAY_MVOLA: ${{ vars.VITE_PAY_MVOLA }}
+      VITE_PAY_ORANGE: ${{ vars.VITE_PAY_ORANGE }}
+      VITE_PAY_AIRTEL: ${{ vars.VITE_PAY_AIRTEL }}
+      VENDEO_KEYSTORE_PATH: keystore/signing.keystore
+      VENDEO_KEYSTORE_PASSWORD: ${{ secrets.VENDEO_KEYSTORE_PASSWORD }}
+      VENDEO_KEY_ALIAS: ${{ secrets.VENDEO_KEY_ALIAS }}
+      VENDEO_KEY_PASSWORD: ${{ secrets.VENDEO_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Check configuration
+        run: |
+          test -n "$VITE_SUPABASE_URL" || (echo "Set VITE_SUPABASE_URL variable." && exit 1)
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || (echo "Set VITE_SUPABASE_PUBLISHABLE_KEY variable." && exit 1)
+          test -n "${{ secrets.VENDEO_KEYSTORE_B64 }}" || (echo "Set VENDEO_KEYSTORE_B64 secret." && exit 1)
+      - name: Restore keystore and Firebase config
+        env:
+          VENDEO_KEYSTORE_B64: ${{ secrets.VENDEO_KEYSTORE_B64 }}
+          FIREBASE_CONFIG_JSON_B64: ${{ secrets.FIREBASE_CONFIG_JSON_B64 }}
+        run: |
+          mkdir -p android/keystore
+          echo "$VENDEO_KEYSTORE_B64" | base64 --decode > android/keystore/signing.keystore
+          if [ -n "$FIREBASE_CONFIG_JSON_B64" ]; then
+            echo "$FIREBASE_CONFIG_JSON_B64" | base64 --decode > android/app/google-services.json
+          fi
+      - name: Build web app
+        run: npm ci && npm run build
+      - name: Generate launcher assets and sync
+        run: npm run android:assets && npx cap sync android
+      - name: Build signed release APK and AAB
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vendeo-android-release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30

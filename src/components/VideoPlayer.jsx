@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useDataSaver } from '../hooks/useDataSaver'
 
 export default function VideoPlayer({ post }) {
   const [error, setError] = useState('')
+  const { enabled: dataSaver } = useDataSaver()
 
   return (
     <div className={`video-frame${post.image_url ? ' has-poster' : ''}`}>
@@ -11,7 +13,7 @@ export default function VideoPlayer({ post }) {
         poster={post.image_url || undefined}
         controls
         playsInline
-        preload="metadata"
+        preload={dataSaver ? 'none' : 'metadata'}
         aria-label={`Vidéo : ${post.title || 'publication Vendeo'}`}
         onPlay={() => setError('')}
         onError={() => setError('Impossible de charger cette vidéo.')}

@@ -8,6 +8,7 @@ import {
 } from '../api/auth'
 import { useSession } from '../hooks/useSession'
 import { persistVerification } from '../lib/authFlow'
+import { readPendingShareDraft } from '../lib/shareDraft'
 
 export default function LoginPage() {
   const { user } = useSession()
@@ -59,7 +60,8 @@ export default function LoginPage() {
       if (isSignin) {
         await signInWithIdentifier(form.identifier, form.password)
         keepCurrentRoute = true
-        navigate('/', { replace: true })
+        const sharedDraft = readPendingShareDraft()
+        navigate(sharedDraft ? '/publish' : '/', { replace: true, state: sharedDraft ? { sharedDraft } : undefined })
         return
       }
 
@@ -68,7 +70,11 @@ export default function LoginPage() {
         full_name: form.fullName,
       })
       keepCurrentRoute = true
-      navigate('/', { replace: true, state: { message: 'Votre compte Vendeо est prêt.' } })
+      const sharedDraft = readPendingShareDraft()
+      navigate(sharedDraft ? '/publish' : '/', {
+        replace: true,
+        state: sharedDraft ? { sharedDraft } : { message: 'Votre compte Vendeо est prêt.' },
+      })
     } catch (error) {
       setMessage(error.message || 'Impossible de continuer. Réessayez.')
     } finally {

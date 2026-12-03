@@ -12,8 +12,8 @@ import FilePicker from './FilePicker'
 const EMPTY = { title: '', description: '', price: 0, promo_percent: 0, stock: 1, is_published: true, category: 'autre' }
 
 /** Formulaire de création (sans `post`) ou de modification (avec `post`). */
-export default function PostForm({ shop, post, onSaved }) {
-  const [form, setForm] = useState(post ?? EMPTY)
+export default function PostForm({ shop, post, initialValues, onSaved }) {
+  const [form, setForm] = useState(() => post ?? (initialValues ? { ...EMPTY, ...initialValues } : EMPTY))
   const [image, setImage] = useState(null)      // nouvelle image compressée
   const [info, setInfo] = useState('')
   const [preview, setPreview] = useState(post?.image_url ?? null)

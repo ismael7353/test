@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { Capacitor } from '@capacitor/core'
 import { PRICES, requestPlanContact, startTrial } from '../api/billing'
 import { fetchMyShop } from '../api/shops'
 import { useSession } from '../hooks/useSession'
 import { formatAr, isPro } from '../lib/format'
 import Icon from '../components/Icon'
 import PageLoading from '../components/PageLoading'
+import { openExternalUrl } from '../lib/platform'
 
 const PERIODS = { 1: ['1 mois', ''], 3: ['3 mois', 'Économisez 11 %'], 12: ['12 mois', 'Économisez 20 %'] }
 const FREE = [
@@ -77,12 +79,13 @@ export default function PlansPage() {
   async function contactForPlan() {
     setMsg('')
     setRequestingPlan(true)
-    const whatsappWindow = window.open('about:blank', '_blank')
+    const whatsappWindow = Capacitor.isNativePlatform() ? null : window.open('about:blank', '_blank')
     if (whatsappWindow) whatsappWindow.opener = null
     try {
       const requestId = await requestPlanContact(shop.id, months)
       const url = whatsappUrl(shop, months, requestId)
-      if (whatsappWindow) whatsappWindow.location.href = url
+      if (Capacitor.isNativePlatform()) await openExternalUrl(url)
+      else if (whatsappWindow) whatsappWindow.location.href = url
       else window.location.assign(url)
     } catch (error) {
       whatsappWindow?.close()

@@ -3,6 +3,7 @@ import { useSession } from '../hooks/useSession'
 import { useUnread } from '../hooks/useUnread'
 import { useInstall } from '../hooks/useInstall'
 import { useTheme } from '../hooks/useTheme'
+import { useDataSaver } from '../hooks/useDataSaver'
 import Icon from './Icon'
 
 const active = ({ isActive }) => (isActive ? 'on' : '')
@@ -10,6 +11,7 @@ const active = ({ isActive }) => (isActive ? 'on' : '')
 export default function Navbar() {
   const { user } = useSession()
   const [theme, toggle] = useTheme()
+  const { enabled: dataSaver, setEnabled: setDataSaver } = useDataSaver()
   const { install, showHint, dismissHint } = useInstall()
   const unread = useUnread(user)
   return (
@@ -48,6 +50,16 @@ export default function Navbar() {
       {user && <Link to="/notifications" className="theme bell" aria-label="Notifications"><Icon name="bell" />{unread > 0 && <i className="badge">{unread > 9 ? '9+' : unread}</i>}</Link>}
       {user && <Link to="/messages" className="theme" aria-label="Messages"><Icon name="message" /></Link>}
       {user && <Link to="/profile" className="theme" aria-label="Mon profil"><Icon name="user" /></Link>}
+      <button
+        type="button"
+        className="theme data-saver-toggle"
+        aria-label={`Économie de données ${dataSaver ? 'activée' : 'désactivée'}`}
+        aria-pressed={dataSaver}
+        title={`Économie de données ${dataSaver ? 'activée' : 'désactivée'}`}
+        onClick={() => setDataSaver(!dataSaver)}
+      >
+        <Icon name="signal" />
+      </button>
       <button className="theme" aria-label="Changer de thème" onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
     </nav>
   )
