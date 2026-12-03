@@ -33,6 +33,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
       - name: Check configuration
         run: |
           test -n "$VITE_SUPABASE_URL" || (echo "Set VITE_SUPABASE_URL variable." && exit 1)
